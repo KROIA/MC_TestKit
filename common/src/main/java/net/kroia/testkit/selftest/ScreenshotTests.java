@@ -21,7 +21,7 @@ import java.nio.file.Path;
  * minimized again and comes back at its old size.
  */
 public class ScreenshotTests extends TestSuite {
-    private static final TestCategory CATEGORY = new TestCategory(TestKitMod.MOD_ID, "selftest",
+    static final TestCategory CATEGORY = new TestCategory(TestKitMod.MOD_ID, "selftest",
             "TestKit's own checks of its test helpers", TestCategory.ServerType.BOTH, true);
     private static final int WINDOW_TICKS = 40;
 
