@@ -40,6 +40,32 @@ public final class ClientCompat {
         //org.lwjgl.sdl.SDLVideo.SDL_MinimizeWindow(windowHandle()); // mc>=26.3
     }
 
+    /**
+     * Stops the OS from delivering keyboard and mouse input to the game (TK-17): a real key press or click that lands
+     * in the test window (it takes the focus when it opens and when a screenshot restores it) must not reach a test
+     * screen. Tests are not affected: {@link net.kroia.testkit.gui.Gui} calls the screen's input methods directly.
+     * State polled from the device (a held Shift, a held mouse button) still reads the real one. Never call it in a
+     * game a human plays: there is no way back. Client thread only.
+     *
+     * @return true if the input was already dropped (nothing was registered any more)
+     */
+    public static boolean dropRealInput() {
+        long w = windowHandle();
+        boolean had = false;
+        had |= org.lwjgl.glfw.GLFW.glfwSetKeyCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetCharCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetCharModsCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetMouseButtonCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetCursorPosCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetScrollCallback(w, null) != null; // mc<=26.2
+        had |= org.lwjgl.glfw.GLFW.glfwSetDropCallback(w, null) != null; // mc<=26.2
+        //for (int type : new int[]{org.lwjgl.sdl.SDLEvents.SDL_EVENT_KEY_DOWN, org.lwjgl.sdl.SDLEvents.SDL_EVENT_KEY_UP, org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_EDITING, org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT, org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_MOTION, org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN, org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP, org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_WHEEL, org.lwjgl.sdl.SDLEvents.SDL_EVENT_DROP_FILE}) { // mc>=26.3 (SDL3 has no callbacks: the game polls events)
+        //    had |= org.lwjgl.sdl.SDLEvents.SDL_EventEnabled(type); // mc>=26.3
+        //    org.lwjgl.sdl.SDLEvents.SDL_SetEventEnabled(type, false); // mc>=26.3
+        //} // mc>=26.3
+        return !had;
+    }
+
     public static com.mojang.blaze3d.pipeline.RenderTarget mainRenderTarget() {
         //return Minecraft.getInstance().getMainRenderTarget(); // mc<=26.1
         return Minecraft.getInstance().gameRenderer.mainRenderTarget(); // mc>=26.2
