@@ -57,6 +57,8 @@ final class AutoTestClient {
     private static final Path CLIENT_RESULTS = AutoTest.RESULTS.resolveSibling(AutoTest.RESULTS.getFileName() + ".client.json");
 
     private static boolean started;
+    /** TK-17: the window's real keyboard and mouse input has been dropped. */
+    private static boolean inputDropped;
     private static boolean joined;
     private static boolean done;
     private static volatile boolean chatOpened;
@@ -85,6 +87,11 @@ final class AutoTestClient {
     }
 
     private static void tick(Minecraft mc) {
+        if (!AutoTest.PLAY && !inputDropped) {
+            inputDropped = true;
+            ClientCompat.dropRealInput();
+            TestKitMod.LOGGER.info("[AutoTest] client: real keyboard and mouse input dropped");
+        }
         Gui.onClientTick();
         if (done) return;
         Screen screen = ClientCompat.screen();
