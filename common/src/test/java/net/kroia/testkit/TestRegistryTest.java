@@ -2,7 +2,11 @@ package net.kroia.testkit;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestRegistryTest {
@@ -36,5 +40,22 @@ class TestRegistryTest {
         assertFalse(TestRegistry.isOffline(key, false, "modutilities"));
         assertFalse(TestRegistry.isOffline(key, false, null));
         assertFalse(TestRegistry.isOffline(key, false, ""));
+    }
+
+    /** TK-18: integration filter and required-mod check (the pure seams; Platform is not reachable offline). */
+    @Test
+    void integrationSelectionAndMissingMod() {
+        List<String> ids = List.of("lightmanscurrency", "luckperms");
+        assertTrue(TestRegistry.inIntegration(ids, null), "unset: no filter");
+        assertTrue(TestRegistry.inIntegration(ids, "  "), "blank: no filter");
+        assertTrue(TestRegistry.inIntegration(ids, "luckperms"));
+        assertTrue(TestRegistry.inIntegration(ids, "x ,  lightmanscurrency "), "spaces around ids");
+        assertFalse(TestRegistry.inIntegration(ids, "computercraft"));
+        assertFalse(TestRegistry.inIntegration(List.of(), "luckperms"), "no integrations under a set filter");
+        assertTrue(TestRegistry.inIntegration(List.of(), null));
+        assertNull(TestRegistry.missingMod(List.of(), id -> false));
+        assertNull(TestRegistry.missingMod(ids, id -> true));
+        assertEquals("luckperms", TestRegistry.missingMod(ids, id -> id.equals("lightmanscurrency")));
+        assertEquals("needs mod luckperms (not loaded)", TestRegistry.missingModReason("luckperms"));
     }
 }
