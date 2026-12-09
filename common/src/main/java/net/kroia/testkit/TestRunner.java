@@ -241,6 +241,18 @@ public class TestRunner {
         List<TestResult> results = new ArrayList<>();
         this.results.put(category.getName() + "/" + suite.getClass().getSimpleName(), results);
 
+        // TK-18: a suite whose required mod is not loaded is reported as skipped; no setup, no teardown
+        String missing = TestRegistry.missingMod(suite);
+        if (missing != null) {
+            for (String testName : suite.getTests().keySet()) {
+                TestResult result = TestResult.skip(testName, TestRegistry.missingModReason(missing));
+                results.add(result);
+                reportTestResult(player, result);
+                logTestResult(result);
+            }
+            return new int[]{0, 0, 0, testCount};
+        }
+
         // Everything from setup() onwards runs inside a try/finally so that teardown()
         // always gets a chance to release real world state (accounts, markets, registry
         // entries), including when setup() itself throws half-way through or when a test
