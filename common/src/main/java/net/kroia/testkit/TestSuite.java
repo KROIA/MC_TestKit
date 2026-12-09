@@ -1,9 +1,11 @@
 package net.kroia.testkit;
 
+import dev.architectury.platform.Platform;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
@@ -39,6 +41,25 @@ public abstract class TestSuite {
      */
     public boolean onDemand() {
         return false;
+    }
+
+    /**
+     * Loader mod ids of other mods this suite needs, e.g. {@code List.of("lightmanscurrency")} (TK-18). If one is not
+     * loaded in the instance that runs the suite, the suite is not run: every test is reported as skipped with
+     * {@link TestRegistry#missingModReason}, and {@link #setup()} and {@link #teardown()} are not called. Such a suite
+     * keeps {@link #needsGame()} true (offline there is no mod loader).
+     */
+    public List<String> requiredMods() {
+        return List.of();
+    }
+
+    /**
+     * The ids {@link TestRegistry#INTEGRATION_PROPERTY} matches. Override only where they differ from the required
+     * mods, e.g. a suite of the LuckPerms integration that checks a world after LuckPerms was removed (belongs to
+     * "luckperms", runs without it).
+     */
+    public List<String> integrations() {
+        return requiredMods();
     }
 
     /** Where and on which thread a suite runs. */
@@ -80,6 +101,15 @@ public abstract class TestSuite {
 
     protected void addTest(String name, Supplier<TestResult> test) {
         tests.put(name, test);
+    }
+
+    /**
+     * Wraps one test of a suite that otherwise runs without the mod: skipped unless {@code modId} is loaded. In game
+     * only (Architectury's Platform needs the mod loader).
+     * <pre>{@code addTest("x", requiresMod("computercraft", this::x));}</pre>
+     */
+    protected Supplier<TestResult> requiresMod(String modId, Supplier<TestResult> test) {
+        return () -> Platform.isModLoaded(modId) ? test.get() : skip(TestRegistry.missingModReason(modId));
     }
 
     public Map<String, Supplier<TestResult>> getTests() {
