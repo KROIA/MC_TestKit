@@ -1,8 +1,12 @@
 package net.kroia.testkit;
 
+import dev.architectury.platform.Platform;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class TestRegistry {
 
@@ -72,11 +76,18 @@ public class TestRegistry {
     /**
      * Test-topic selection (tools/autotest test-selection.json, run_matrix --exclude/--only): comma separated keys
      * {@code <modid>}, {@code <modid>/<Category>} or {@code <modid>/<Category>/<SuiteClass>}. Excluded suites are not
-     * run ({@link TestRunner#runAll}, {@link OfflineTests}) and are reported as excluded.
+     * run ({@link TestRunner#runAll}, {@link OfflineTests}) and are reported as excluded. {@link #INTEGRATION_PROPERTY}
+     * narrows the selection to the suites of given integrations.
      */
     public static final String EXCLUDE_PROPERTY = "modutilities.tests.exclude";
     /** If set, only suites matching one of these keys run; the rest count as excluded. Exclude applies on top. */
     public static final String INCLUDE_PROPERTY = "modutilities.tests.include";
+    /**
+     * Comma separated mod ids (TK-18). If set, only suites whose {@link TestSuite#integrations()} name one of them run;
+     * the rest count as excluded, like with {@link #INCLUDE_PROPERTY}. Include, exclude and on-demand apply on top.
+     * Unset or blank: no filter.
+     */
+    public static final String INTEGRATION_PROPERTY = "modutilities.tests.integration";
     /**
      * Suites that run offline (JUnit, {@link OfflineTests}) instead of in game. Only suites with
      * {@link TestSuite#needsGame()} == false are affected: a matching suite that needs the game still runs in game.
@@ -90,7 +101,33 @@ public class TestRegistry {
     }
 
     public static boolean isExcluded(TestSuite suite) {
-        return isExcluded(topicKey(suite), suite.onDemand(), System.getProperty(INCLUDE_PROPERTY), System.getProperty(EXCLUDE_PROPERTY));
+        return !inIntegration(suite.integrations(), System.getProperty(INTEGRATION_PROPERTY))
+                || isExcluded(topicKey(suite), suite.onDemand(), System.getProperty(INCLUDE_PROPERTY), System.getProperty(EXCLUDE_PROPERTY));
+    }
+
+    /** @param selected comma separated mod ids or null; null or blank means no filter. */
+    static boolean inIntegration(List<String> integrations, @Nullable String selected) {
+        if (selected == null || selected.isBlank()) return true;
+        for (String id : selected.split(","))
+            if (integrations.contains(id.trim())) return true;
+        return false;
+    }
+
+    /** @return the first id {@code loaded} rejects, or null if all are loaded. */
+    static @Nullable String missingMod(List<String> requiredMods, Predicate<String> loaded) {
+        for (String id : requiredMods)
+            if (!loaded.test(id)) return id;
+        return null;
+    }
+
+    /** @return the first of the suite's {@link TestSuite#requiredMods()} that is not loaded, or null. In game only (Architectury's Platform needs the mod loader). */
+    public static @Nullable String missingMod(TestSuite suite) {
+        return missingMod(suite.requiredMods(), Platform::isModLoaded);
+    }
+
+    /** @return the skip reason of a test or suite that needs {@code modId}. */
+    public static String missingModReason(String modId) {
+        return "needs mod " + modId + " (not loaded)";
     }
 
     /** @param include, exclude comma separated patterns or null; a blank include means "everything". */
