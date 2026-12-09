@@ -379,7 +379,7 @@ public final class AutoTest {
             suites.add(e.getKey(), tests);
         }
         // topics: every registered suite (run_matrix caches them in <out>/topics.json for the GUI's topic menu)
-        JsonArray skipped = new JsonArray(), excluded = new JsonArray(), offline = new JsonArray(), topics = new JsonArray();
+        JsonArray skipped = new JsonArray(), missingMods = new JsonArray(), excluded = new JsonArray(), offline = new JsonArray(), topics = new JsonArray();
         for (TestSuite suite : TestRegistry.getTestSuites(modId)) {
             if (suite.side() != side) continue;
             String key = suite.getCategory().getName() + "/" + suite.getClass().getSimpleName();
@@ -387,16 +387,31 @@ public final class AutoTest {
             topic.addProperty("key", key);
             topic.addProperty("needsGame", suite.needsGame());
             if (suite.onDemand()) topic.addProperty("onDemand", true);
+            if (!suite.integrations().isEmpty()) {
+                JsonArray integrations = new JsonArray();
+                suite.integrations().forEach(integrations::add);
+                topic.add("integrations", integrations);
+            }
             topics.add(topic);
             if (TestRegistry.isExcluded(suite)) excluded.add(key);
             else if (TestRegistry.isOffline(suite)) offline.add(key);
             else if (!side.onClient() && !suite.getCategory().canRunOn(isSlave)) skipped.add(key);
+            else {
+                String missing = TestRegistry.missingMod(suite);
+                if (missing != null) {
+                    JsonObject m = new JsonObject();
+                    m.addProperty("suite", key);
+                    m.addProperty("reason", TestRegistry.missingModReason(missing));
+                    missingMods.add(m);
+                }
+            }
         }
         mod.addProperty("passed", counts[0]);
         mod.addProperty("failed", counts[1]);
         mod.addProperty("errors", counts[2]);
         mod.addProperty("skipped", counts[3]);
         mod.add("skippedSuites", skipped);
+        mod.add("missingModSuites", missingMods); // TK-18: required mod not loaded, the suite's tests are skipped
         mod.add("excludedSuites", excluded);
         mod.add("offlineSuites", offline); // left to the JUnit run (modutilities.tests.offline)
         mod.add("topics", topics);
