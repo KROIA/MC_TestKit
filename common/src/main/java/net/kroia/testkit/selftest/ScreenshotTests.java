@@ -41,6 +41,12 @@ public class ScreenshotTests extends TestSuite {
     }
 
     private TestResult fromMinimizedWindow() {
+        // TK-21: a window that is already minimized reports 0x0, restore it before sampling the size
+        Gui.onClient(() -> {
+            if (ClientCompat.isWindowMinimized() || !hasSize()) ClientCompat.restoreWindow();
+        });
+        if (!Gui.waitUntil(() -> !ClientCompat.isWindowMinimized() && hasSize(), WINDOW_TICKS))
+            return fail("the window did not restore before the test");
         int[] before = Gui.onClient(ScreenshotTests::screenSize);
         Path file = null;
         try {
@@ -68,6 +74,11 @@ public class ScreenshotTests extends TestSuite {
             });
             if (file != null) file.toFile().delete();
         }
+    }
+
+    private static boolean hasSize() {
+        int[] size = screenSize();
+        return size[0] > 0 && size[1] > 0;
     }
 
     private static int[] screenSize() {
