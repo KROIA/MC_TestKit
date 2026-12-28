@@ -28,13 +28,21 @@ public final class InputCompat {
 
     public static boolean keyPress(Screen screen, int key, int modifiers) {
         //return screen.keyPressed(key, 0, modifiers); // mc<=1.21.8
-        return screen.keyPressed(new net.minecraft.client.input.KeyEvent(key, 0, modifiers)); // mc>=1.21.9 (26.3: check what the second argument must carry)
+        return screen.keyPressed(new net.minecraft.client.input.KeyEvent(key, 0, modifiers)); // mc>=1.21.9 mc<=26.2
+        //return screen.keyPressed(new net.minecraft.client.input.KeyEvent(key, layoutKey(key), modifiers)); // mc>=26.3
     }
 
     public static boolean keyRelease(Screen screen, int key, int modifiers) {
         //return screen.keyReleased(key, 0, modifiers); // mc<=1.21.8
-        return screen.keyReleased(new net.minecraft.client.input.KeyEvent(key, 0, modifiers)); // mc>=1.21.9
+        return screen.keyReleased(new net.minecraft.client.input.KeyEvent(key, 0, modifiers)); // mc>=1.21.9 mc<=26.2
+        //return screen.keyReleased(new net.minecraft.client.input.KeyEvent(key, layoutKey(key), modifiers)); // mc>=26.3
     }
+
+    /** 26.3 (SDL3): shortcuts such as Ctrl+A compare the layout key code, the lower case letter for letter keys. */
+    //private static int layoutKey(int key) { // mc>=26.3
+        //boolean letter = key >= com.mojang.blaze3d.platform.InputConstants.KEY_A && key <= com.mojang.blaze3d.platform.InputConstants.KEY_Z; // mc>=26.3
+        //return letter ? 'a' + key - com.mojang.blaze3d.platform.InputConstants.KEY_A : key; // mc>=26.3
+    //} // mc>=26.3
 
     public static boolean charTyped(Screen screen, int codePoint) {
         boolean handled = false;
